@@ -1,0 +1,126 @@
+#include <stdio.h>
+#include <conio.h>
+#include <windows.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define WIDTH 40
+#define HEIGHT 20
+#define MAX_TAIL 100
+
+int gameOver;
+int x, y;
+int fruitX, fruitY;
+int score;
+int tailX[MAX_TAIL], tailY[MAX_TAIL];
+int nTail;
+int dir;
+
+void setup() {
+    gameOver = 0;
+    dir = 0;
+    x = WIDTH / 2;
+    y = HEIGHT / 2;
+    srand((unsigned)time(NULL));
+    fruitX = rand() % WIDTH;
+    fruitY = rand() % HEIGHT;
+    score = 0;
+    nTail = 0;
+}
+
+void draw() {
+    system("cls");
+    for (int i = 0; i < WIDTH + 2; i++) printf("#");
+    printf("\n");
+    for (int j = 0; j < HEIGHT; j++) {
+        for (int i = 0; i < WIDTH; i++) {
+            if (i == 0) printf("#");
+            if (i == x && j == y)
+                printf("O");
+            else if (i == fruitX && j == fruitY)
+                printf("F");
+            else {
+                int printed = 0;
+                for (int k = 0; k < nTail; k++) {
+                    if (tailX[k] == i && tailY[k] == j) {
+                        printf("o");
+                        printed = 1;
+                        break;
+                    }
+                }
+                if (!printed) printf(" ");
+            }
+            if (i == WIDTH - 1) printf("#");
+        }
+        printf("\n");
+    }
+    for (int i = 0; i < WIDTH + 2; i++) printf("#");
+    printf("\n");
+    printf("Score: %d\n", score);
+    printf("Controls: Arrow keys | Press 'x' to quit\n");
+}
+
+void input() {
+    if (_kbhit()) {
+        int c = _getch();
+        if (c == 224 || c == 0) {
+            c = _getch();
+            switch (c) {
+                case 72: if (dir != 4) dir = 3; break;
+                case 80: if (dir != 3) dir = 4; break;
+                case 75: if (dir != 2) dir = 1; break;
+                case 77: if (dir != 1) dir = 2; break;
+            }
+        } else {
+            if (c == 'x' || c == 'X') gameOver = 1;
+        }
+    }
+}
+
+void logic() {
+    int prevX = tailX[0], prevY = tailY[0];
+    int prev2X, prev2Y;
+    if (nTail > 0) {
+        tailX[0] = x;
+        tailY[0] = y;
+        for (int i = 1; i < nTail; i++) {
+            prev2X = tailX[i];
+            prev2Y = tailY[i];
+            tailX[i] = prevX;
+            tailY[i] = prevY;
+            prevX = prev2X;
+            prevY = prev2Y;
+        }
+    }
+
+    switch (dir) {
+        case 1: x--; break;
+        case 2: x++; break;
+        case 3: y--; break;
+        case 4: y++; break;
+        default: break;
+    }
+
+    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) gameOver = 1;
+    for (int i = 0; i < nTail; i++)
+        if (tailX[i] == x && tailY[i] == y)
+            gameOver = 1;
+    if (x == fruitX && y == fruitY) {
+        score += 10;
+        fruitX = rand() % WIDTH;
+        fruitY = rand() % HEIGHT;
+        nTail++;
+    }
+}
+
+int main() {
+    setup();
+    while (!gameOver) {
+        draw();
+        input();
+        logic();
+        Sleep(100);
+    }
+    printf("\nGame Over! Final Score: %d\n", score);
+    return 0;
+}
